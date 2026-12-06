@@ -1,24 +1,24 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: grpc-greeter
+  name: Mygrpc
   labels:
-    app: grpc-greeter
+    app: Mygrpc
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: grpc-greeter
+      app: Mygrpc
   template:
     metadata:
       labels:
-        app: grpc-greeter
+        app: Mygrpc
         # if the namespace does not enable the auotmatic injection, add this line to inject the envoy sidecar
         # sidecar.istio.io/inject: "true"
     spec:
       containers:
         - name: server
-          image: registry/grpc-greeter:v1 # replace with our own images
+          image: registry/Mygrpc:v1 # replace with our own images
           ports:
             - containerPort: 50051
               name: grpc
@@ -44,10 +44,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: grpc-greeter-svc
+  name: Mygrpc-svc
 spec:
   selector:
-    app: grpc-greeter
+    app: Mygrpc
   # If internal service want to request each other, or client want to do the load balance requests, the use ClusterIP: None to activate headless service
   # If use istio for routing, the keep normal ClusterIP, envoy sidecar is L7 proxy, it will load balance requests to all the pods.
   # clusterIP: None
@@ -58,4 +58,19 @@ spec:
       targetPort: 50051
       appProtocol: grpc # It will be the istio recognize grpc.
 
-[TODO] Add virtual service
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: grpc-vs
+spec:
+  hosts:
+    - "https://name.com"
+  gateways:
+    - gateway
+  http:
+    - route:
+        - destination:
+            host: Mygrpc-svc
+            port:
+              number: 50051
