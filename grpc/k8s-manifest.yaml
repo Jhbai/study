@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grpc-greeter
+  labels:
+    app: grpc-greeter
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: grpc-greeter
+  template:
+    metadata:
+      labels:
+        app: grpc-greeter
+    spec:
+      containers:
+        - name: server
+          image: registry/grpc-greeter:v1 # replace with our own images
+          ports:
+            - containerPort: 50051
+              name: grpc
+          # K8s 1.24+ support grpc probe, we can match the HealthServicer in out python code. We not need to write /health like FastAPI to assign the endpoint. 
+          readinessProbe:
+            grpc:
+              port: 50051
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            grpc:
+              port: 50051
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grpc-greeter-svc
+spec:
+  selector:
+    app: grpc-greeter
+  # If internal service want to request each other, or client want to do the load balance requests, the use ClusterIP: None to activate headless service
+  # clusterIP: None
+  ports:
+    - name: grpc-port
+      protocol: TCP
+      port: 50051
+      targetPort: 50051
+      appProtocol: kubernetes.io/h2c # tell k8s and LoadBalancer(for outbound) that this is incrypted HTTP/2
+---
+# 假設使用社群最常見的 ingress-nginx 對外暴露
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grpc-greeter-ingress
+  annotations:
+    # 關鍵設定：告訴 NGINX 後端走的是 gRPC (HTTP/2)，而非一般 HTTP/1.1
+    nginx.ingress.kubernetes.io/backend-protocol: "GRPC"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - https://yourdomain.com
+      secretName: your-tls-secret # HTTP/2 對外通常強制要求 TLS 憑證
+  rules:
+    - host: https://yourdomain.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: grpc-greeter-svc
+                port:
+                  number: 50051
