@@ -30,7 +30,7 @@ def serve():
 
     # For the k8s gracefully terminste the pods ()
     try:
-        server.wait_for_termination()
+        server.wait_for_termination() # Thread is non-blocking, so avoid the threads exeucte the code and exit, causes CrashLoopBackOff error, use wait_for_termination to let it sleep (consume no resources).
     except KeyboardInterrupt:
         server.stop(grace=5)
 
