@@ -39,3 +39,7 @@ You can request the server via client.py code for validation:
 ``` shell
 python -B -m client
 ```
+
+### Notice
+
+Since every client code wants to request the service, need the compiled ```pb2``` and ```pb2_grpc``` (or the original ```.proto``` file can be another options)
