@@ -23,3 +23,19 @@ python -m grpc_tools.protoc \
   --grpc_python_out=. \
   ./protos/greeter.proto
 ```
+
+## Run the service
+
+Use service.py as the server code to run the server which you can use
+
+``` shell
+python -B -m server
+```
+
+## Requests the service
+
+You can request the server via client.py code for validation:
+
+``` shell
+python -B -m client
+```
